@@ -1,0 +1,28 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio
+      - name: build for the ESP32
+        run: pio run -e esp32dev
+      - name: unit tests
+        run: pio test -e native
+      - name: end-to-end tests with a log from fst-telemetry
+        run: |
+          pip install pytest git+https://github.com/ceylinkarabulut/fst-telemetry
+          pio run -e sim
+          pytest -q tests
